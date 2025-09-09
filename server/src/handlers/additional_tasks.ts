@@ -1,54 +1,106 @@
+import { db } from '../db';
+import { additionalTasksTable } from '../db/schema';
 import { type AdditionalTask, type CreateAdditionalTaskInput, type UpdateAdditionalTaskInput } from '../schema';
+import { eq } from 'drizzle-orm';
 
 /**
  * Get all additional tasks from the database
  */
 export async function getAdditionalTasks(): Promise<AdditionalTask[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to fetch all additional tasks from the database.
-  return [];
+  try {
+    const results = await db.select()
+      .from(additionalTasksTable)
+      .execute();
+
+    return results.map(task => ({
+      ...task,
+      created_at: new Date(task.created_at),
+      updated_at: new Date(task.updated_at)
+    }));
+  } catch (error) {
+    console.error('Failed to fetch additional tasks:', error);
+    throw error;
+  }
 }
 
 /**
  * Create a new additional task in the database
  */
 export async function createAdditionalTask(input: CreateAdditionalTaskInput): Promise<AdditionalTask> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to create a new additional task record in the database.
-  return {
-    id: 0,
-    name: input.name,
-    description: input.description || null,
-    equivalent: input.equivalent,
-    created_at: new Date(),
-    updated_at: new Date()
-  };
+  try {
+    const result = await db.insert(additionalTasksTable)
+      .values({
+        name: input.name,
+        description: input.description ?? null,
+        equivalent: input.equivalent
+      })
+      .returning()
+      .execute();
+
+    const task = result[0];
+    return {
+      ...task,
+      created_at: new Date(task.created_at),
+      updated_at: new Date(task.updated_at)
+    };
+  } catch (error) {
+    console.error('Additional task creation failed:', error);
+    throw error;
+  }
 }
 
 /**
  * Update an existing additional task in the database
  */
 export async function updateAdditionalTask(input: UpdateAdditionalTaskInput): Promise<AdditionalTask> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to update an existing additional task record in the database.
-  return {
-    id: input.id,
-    name: input.name || 'Updated Task',
-    description: input.description ?? null,
-    equivalent: input.equivalent || 2,
-    created_at: new Date(),
-    updated_at: new Date()
-  };
+  try {
+    const result = await db.update(additionalTasksTable)
+      .set({
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.description !== undefined && { description: input.description }),
+        ...(input.equivalent !== undefined && { equivalent: input.equivalent }),
+        updated_at: new Date()
+      })
+      .where(eq(additionalTasksTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Additional task with id ${input.id} not found`);
+    }
+
+    const task = result[0];
+    return {
+      ...task,
+      created_at: new Date(task.created_at),
+      updated_at: new Date(task.updated_at)
+    };
+  } catch (error) {
+    console.error('Additional task update failed:', error);
+    throw error;
+  }
 }
 
 /**
  * Delete an additional task from the database
  */
 export async function deleteAdditionalTask(id: number): Promise<{ success: boolean; message: string }> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to delete an additional task record from the database.
-  return {
-    success: true,
-    message: `Additional task with id ${id} deleted successfully`
-  };
+  try {
+    const result = await db.delete(additionalTasksTable)
+      .where(eq(additionalTasksTable.id, id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Additional task with id ${id} not found`);
+    }
+
+    return {
+      success: true,
+      message: `Additional task with id ${id} deleted successfully`
+    };
+  } catch (error) {
+    console.error('Additional task deletion failed:', error);
+    throw error;
+  }
 }

@@ -1,56 +1,99 @@
+import { db } from '../db';
+import { academicYearsTable } from '../db/schema';
 import { type AcademicYear, type CreateAcademicYearInput, type UpdateAcademicYearInput } from '../schema';
+import { eq } from 'drizzle-orm';
 
 /**
  * Get all academic years from the database
  */
 export async function getAcademicYears(): Promise<AcademicYear[]> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to fetch all academic years from the database.
-  return [];
+  try {
+    const results = await db.select()
+      .from(academicYearsTable)
+      .execute();
+
+    return results;
+  } catch (error) {
+    console.error('Failed to fetch academic years:', error);
+    throw error;
+  }
 }
 
 /**
  * Create a new academic year in the database
  */
 export async function createAcademicYear(input: CreateAcademicYearInput): Promise<AcademicYear> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to create a new academic year record in the database.
-  return {
-    id: 0,
-    year: input.year,
-    semester: input.semester,
-    curriculum: input.curriculum,
-    total_time_allocation: input.total_time_allocation,
-    created_at: new Date(),
-    updated_at: new Date()
-  };
+  try {
+    const result = await db.insert(academicYearsTable)
+      .values({
+        year: input.year,
+        semester: input.semester,
+        curriculum: input.curriculum,
+        total_time_allocation: input.total_time_allocation
+      })
+      .returning()
+      .execute();
+
+    return result[0];
+  } catch (error) {
+    console.error('Academic year creation failed:', error);
+    throw error;
+  }
 }
 
 /**
  * Update an existing academic year in the database
  */
 export async function updateAcademicYear(input: UpdateAcademicYearInput): Promise<AcademicYear> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to update an existing academic year record in the database.
-  return {
-    id: input.id,
-    year: input.year || '2024/2025',
-    semester: input.semester || 1,
-    curriculum: input.curriculum || 'Kurikulum Merdeka',
-    total_time_allocation: input.total_time_allocation || 40,
-    created_at: new Date(),
-    updated_at: new Date()
-  };
+  try {
+    // Build update object with only provided fields
+    const updateData: Partial<typeof academicYearsTable.$inferInsert> = {};
+    
+    if (input.year !== undefined) updateData.year = input.year;
+    if (input.semester !== undefined) updateData.semester = input.semester;
+    if (input.curriculum !== undefined) updateData.curriculum = input.curriculum;
+    if (input.total_time_allocation !== undefined) updateData.total_time_allocation = input.total_time_allocation;
+    
+    // Always update the timestamp
+    updateData.updated_at = new Date();
+
+    const result = await db.update(academicYearsTable)
+      .set(updateData)
+      .where(eq(academicYearsTable.id, input.id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Academic year with id ${input.id} not found`);
+    }
+
+    return result[0];
+  } catch (error) {
+    console.error('Academic year update failed:', error);
+    throw error;
+  }
 }
 
 /**
  * Delete an academic year from the database
  */
 export async function deleteAcademicYear(id: number): Promise<{ success: boolean; message: string }> {
-  // This is a placeholder declaration! Real code should be implemented here.
-  // The goal of this handler is to delete an academic year record from the database.
-  return {
-    success: true,
-    message: `Academic year with id ${id} deleted successfully`
-  };
+  try {
+    const result = await db.delete(academicYearsTable)
+      .where(eq(academicYearsTable.id, id))
+      .returning()
+      .execute();
+
+    if (result.length === 0) {
+      throw new Error(`Academic year with id ${id} not found`);
+    }
+
+    return {
+      success: true,
+      message: `Academic year with id ${id} deleted successfully`
+    };
+  } catch (error) {
+    console.error('Academic year deletion failed:', error);
+    throw error;
+  }
 }
